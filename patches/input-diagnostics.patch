@@ -1,0 +1,30 @@
+--- a/runtime/kernel/input.cpp
++++ b/runtime/kernel/input.cpp
+@@ -481,6 +481,8 @@
+             std::memcpy(latch.axes, axes, sizeof axes);
+         }
+ 
++        { static uint16_t diagStart[4] = {}; if (user < 4) { const uint16_t st = uint16_t(pad.buttons & 0x0010);
++            if (st != diagStart[user]) { LOGI("input-diag getstate user=%u start=%d buttons=0x%04x", user, st ? 1 : 0, pad.buttons); diagStart[user] = st; } } }
+         out->packet               = latch.packet;
+         out->gamepad.buttons      = pad.buttons;
+         out->gamepad.leftTrigger  = triggers[0];
+--- a/runtime/kernel/keystroke.cpp
++++ b/runtime/kernel/keystroke.cpp
+@@ -69,6 +69,7 @@
+ 
+     void Fill(uint32_t out, uint16_t vk, uint16_t flags, uint32_t user)
+     {
++        LOGI("input-diag keystroke vk=0x%04x flags=0x%04x user=%u", vk, flags, unsigned(user));
+         auto* p = GuestPtr<uint8_t>(out);
+         p[0] = uint8_t(vk >> 8); p[1] = uint8_t(vk);       // virtual key
+         p[2] = 0; p[3] = 0;                                 // unicode
+@@ -142,6 +143,8 @@
+             }
+         keys.last = now_keys;   // only buttons with no virtual key changed
+     }
++    { static uint64_t diagEmpty = 0; if (++diagEmpty % 600 == 0)
++        LOGI("input-diag keystroke empty count=%llu", (unsigned long long)diagEmpty); }
+     ctx.r3.u64 = X_ERROR_EMPTY;
+ #else
+     ctx.r3.u64 = X_ERROR_EMPTY;
